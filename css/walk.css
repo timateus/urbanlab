@@ -1,0 +1,91 @@
+/* ===== Прогулка по маршруту: карта закреплена, остановки листаются поверх ===== */
+.page-walk{padding:var(--nav) 0 0;max-width:none}
+body:has(.page-walk) .nav{position:fixed;top:0;left:0;right:0;z-index:1200}
+.page-walk .foot{display:none}
+.wk{position:relative}
+.wk-map{position:fixed!important;top:var(--nav);left:0;right:0;height:calc(100dvh - var(--nav));z-index:0;background:#EDEDED}
+.wk-story{position:relative;z-index:2;pointer-events:none}
+.wk-step{min-height:calc(100dvh - var(--nav));display:flex;align-items:center;padding:96px 24px 24px 24px}
+.wk-step + .wk-step{margin-top:-28dvh}
+.wk-intro{min-height:calc(100dvh - var(--nav))}
+.wk-end{min-height:calc(100dvh - var(--nav))}
+.wk-card{pointer-events:auto;width:420px;max-width:100%;background:#fff;border:2px solid #000;padding:22px 24px 24px;opacity:0;transform:translateY(16px);transition:opacity .35s var(--ease),transform .35s var(--ease)}
+.wk-step.on .wk-card{opacity:1;transform:none}
+.wk-card h2{font-size:26px;line-height:1.15;margin:0 0 14px;font-weight:700}
+.wk-card .wk-h{font-size:40px;line-height:1.05}
+.wk-card p{margin:0 0 12px;font-size:17px}
+.wk-card .mau{width:100%;margin:0 0 12px}
+.wk-k{display:flex;align-items:center;gap:10px;font:600 13px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;margin:0 0 12px!important}
+.wk-n{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 6px;background:var(--c);color:#fff;font-size:14px;letter-spacing:0;-webkit-text-stroke:.2px #000}
+.wk-fig{margin:0 0 10px;background:#EDEDED;aspect-ratio:4/3;overflow:hidden}
+.wk-fig img{width:100%;height:100%;object-fit:cover;display:block}
+.wk-th{display:flex;gap:6px;margin:0 0 12px;overflow-x:auto;scrollbar-width:thin}
+.wk-th button{flex:0 0 56px;height:42px;padding:0;border:2px solid transparent;cursor:pointer;background:#EDEDED}
+.wk-th button[aria-pressed=true]{border-color:#000}
+.wk-th img{width:100%;height:100%;object-fit:cover;display:block}
+.wk-meta{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 20px!important}
+.wk-meta span{border:1.5px solid #000;padding:3px 10px;font-size:15px;font-weight:500}
+.wk-intro .btn svg,.wk-ar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.wk-intro .btn{display:inline-flex;gap:8px;align-items:center}
+.wk-btns{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+
+/* панель сверху: выход, группа, счётчик, стрелки */
+.wk-bar{position:fixed;z-index:1100;top:calc(var(--nav) + 16px);right:16px;display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #000;padding:6px 6px 6px 6px}
+.wk-back,.wk-ar{display:grid;place-items:center;width:40px;height:40px;background:#fff;border:0;cursor:pointer;color:#000}
+.wk-back:hover,.wk-ar:hover:not(:disabled){background:var(--soft)}
+.wk-back .icon,.wk-back svg{width:20px;height:20px}
+.wk-ar:disabled{opacity:.3;cursor:default}
+.wk-t{font-weight:700;font-size:16px;padding-left:2px}
+.wk-pos{font-size:14px;min-width:54px;text-align:center}
+.wk-prog{width:90px;height:4px;background:#E2E2E2;overflow:hidden}
+.wk-prog i{display:block;height:100%;background:var(--c);transform-origin:0 50%;transform:scaleX(0);transition:transform .4s var(--ease)}
+
+/* точки остановок на карте */
+.wk-pt span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid #000;font:700 12px/1 var(--mono);color:#000;transition:transform .25s var(--ease),background .25s}
+.wk-pt.done span{background:var(--c);color:#fff;border-color:#000}
+.wk-pt.on{z-index:1000!important}
+.wk-pt.on span{background:#000;color:#fff;transform:scale(1.45);box-shadow:0 0 0 4px #fff}
+.wk-se span{position:absolute;transform:translate(-50%,-150%);background:#000;color:#fff;font:600 12px/1 var(--sans);padding:5px 8px;white-space:nowrap}
+
+@media (max-width:1023px){
+  .wk-step{align-items:flex-end;padding:0 12px 16px}
+  .wk-step + .wk-step{margin-top:-20dvh}
+  .wk-card{width:100%;padding:16px 16px 14px}
+  .wk-card h2{font-size:21px;margin-bottom:10px}
+  .wk-card .wk-h{font-size:30px}
+  .wk-fig{aspect-ratio:16/10;max-height:30dvh}
+  .wk-bar{left:12px;right:12px;top:calc(var(--nav) + 10px);gap:6px}
+  .wk-prog{flex:1;width:auto}
+  .wk-t{font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){.wk-card,.wk-pt span,.wk-prog i{transition:none}}
+
+
+/* стрелки ‹ › и выход под карточкой */
+.wk-step{flex-direction:column;justify-content:center;align-items:flex-start}
+.wk-go{display:flex;gap:8px;margin-top:8px;pointer-events:auto;opacity:0;transition:opacity .3s}
+.wk-step.on .wk-go{opacity:1}.wk-step:not(.on) .wk-go{pointer-events:none}
+.wk-go button,.wk-go a{display:grid;place-items:center;width:56px;height:56px;border:2px solid #000;background:#fff;color:#000;cursor:pointer}
+.wk-go button:hover:not(:disabled),.wk-go a:hover{background:var(--mark)}
+.wk-go button:disabled{opacity:.3;cursor:default}
+.wk-go .wk-x{margin-left:8px}
+.wk-go svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.wk-go :focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+.wk-step:not(.on) .wk-card{pointer-events:none}
+.wk-step.on{position:relative;z-index:2}
+/* материалы в стороне от маршрута */
+.wk-mat svg{width:24px;height:24px;opacity:.85}
+.wk-pop .leaflet-popup-content{margin:12px 14px;font:15px/1.4 var(--sans)}
+.wk-pop img{display:block;width:100%;margin:8px 0 0}
+.wk-pop audio{width:100%;margin-top:8px}
+.wk-pop p{margin:8px 0 0}
+.wk-pop .leaflet-popup-content-wrapper{border-radius:0;border:2px solid #000;box-shadow:none}
+@media(max-width:1023px){
+  .wk-step{justify-content:flex-end;align-items:stretch}
+  .wk-go{justify-content:flex-start}
+  .wk-go button,.wk-go a{width:52px;height:52px}
+  .wk-card{max-height:calc(100dvh - var(--nav) - 110px);overflow-y:auto;overscroll-behavior:contain}
+  .wk-fig{max-height:24dvh}
+}
+@media (prefers-reduced-motion:reduce){.wk-go{transition:none}}
+@media(max-width:1023px){.wk-map .leaflet-control-zoom{display:none}}
