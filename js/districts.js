@@ -73,6 +73,11 @@ const UGC = {
     }
     dispatchEvent(new Event("ugc"))
   },
-  async load() { try { const r = await fetch(API + "/api/items"); if (r.ok) this.set(await r.json()) } catch (e) { console.warn("Материалы с телефонов не загрузились", e) } },
+  async load() { try { const r = await fetch(API + "/api/items"); if (!r.ok) return; const list = await r.json(); this.set(list)
+      // линии маршрутов лежат отдельными файлами
+      const rt = list.filter(x => x.kind === "route"); if (rt.length) { await Promise.all(rt.map(x => this.path(x))); this.set(this.items) } } catch (e) { console.warn("Материалы с телефонов не загрузились", e) } },
+  async path(x) { try { const g = await (await fetch(x.url)).json(), c = g.geometry.coordinates.filter(p => isFinite(p[0]) && isFinite(p[1])).map(p => [+p[1], +p[0]]); if (c.length > 1) { x.path = c; x.min = +g.properties?.minutes || 0 } } catch (e) {} },
+  km: p => (p.reduce((s, q, i) => i ? s + L.latLng(p[i - 1]).distanceTo(q) : 0, 0) / 1000),
+  kmText(p) { const k = this.km(p); return k < 1 ? Math.round(k * 1000) + " м" : k.toFixed(1).replace(".", ",") + " км" },
   date: x => new Date(x.takenAt || x.createdAt).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" }),
 }

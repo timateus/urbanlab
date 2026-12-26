@@ -2,8 +2,9 @@
 // Большие видео приходят частями: у Workers лимит 100 МБ на один запрос.
 // Пароль лежит в секрете UPLOAD_PASSWORD, в коде его нет.
 const PART = 8 * 1024 * 1024
-const MAX = { photo: 40e6, audio: 200e6, video: 600e6 }
+const MAX = { route: 2e6, photo: 40e6, audio: 200e6, video: 600e6 }
 const EXT = {
+  route: { "application/geo+json": "geojson" },
   photo: { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" },
   video: { "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm", "video/3gpp": "3gp" },
   audio: { "audio/mpeg": "mp3", "audio/mp4": "m4a", "audio/x-m4a": "m4a", "audio/aac": "aac", "audio/wav": "wav", "audio/x-wav": "wav", "audio/ogg": "ogg", "audio/webm": "weba", "audio/amr": "amr", "audio/3gpp": "3ga", "audio/flac": "flac" },

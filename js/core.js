@@ -29,15 +29,24 @@ const IC = {
 // ---------- разделы ----------
 const ROUTES = [["", "Карта"], ["tree", "Дерево событий"], ["archive", "Архив"]]
 const PAGES = {}
+const ADD_KINDS = [
+  ["audio", "Аудио", '<svg class="icon" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>', "Записать звук"],
+  ["video", "Видео", '<svg class="icon" viewBox="0 0 24 24"><path d="M3 6h12v12H3zM15 10l6-3v10l-6-3"/></svg>', "Снять видео"],
+  ["photo", "Фото", IC.cam, "Сделать снимок"],
+  ["route", "Маршрут", IC.walk, "Записать путь"],
+]
 document.body.insertAdjacentHTML("afterbegin", `<a class="skip" href="#view">К содержанию</a>
 <header class="nav"><a class="logo" href="#/" aria-label="На карту">${IC.logo}</a><div class="dsw" role="group" aria-label="Район"><a href="#/" data-d="gigant">Горный Гигант</a><a href="#/kompot" data-d="kompot">Компот</a></div>
 <nav class="menu" id="menu" aria-label="Разделы">${ROUTES.map(([k, t]) => `<a href="#/${k}">${t}</a>`).join("")}<a class="msend" href="#/add">Прислать материал</a></nav>
 <a class="btn sm send" href="#/add">${IC.plus}<span>Прислать материал</span></a>
 <button class="burger" aria-label="Меню" aria-expanded="false" aria-controls="menu">${IC.menu}</button></header>
-<main id="view" class="page" tabindex="-1"></main><div id="toast" role="status" aria-live="polite"></div>
+<main id="view" class="page" tabindex="-1"></main><button class="mfab" id="mfab" type="button" aria-haspopup="dialog">${IC.plus}<span>Добавить</span></button>
+<dialog class="addm" id="addm" aria-labelledby="addm-t"><div class="addm-h"><h2 id="addm-t">Что добавить?</h2><button class="ib" type="button" aria-label="Закрыть">${IC.x}</button></div><div class="addm-g">${ADD_KINDS.map(([k, t, i, s]) => `<a href="#/add?k=${k}">${i}<b>${t}</b><span>${s}</span></a>`).join("")}</div></dialog><div id="toast" role="status" aria-live="polite"></div>
 <dialog class="sheet" id="sheet" aria-labelledby="sheet-t"><button class="ib x" aria-label="Закрыть">${IC.x}</button><div class="body" id="sheet-b"></div></dialog>`)
 const burger = $(".burger")
 burger.onclick = () => { const o = $("#menu").classList.toggle("open"); burger.setAttribute("aria-expanded", o) }
+{ const m = $("#addm"); $("#mfab").onclick = () => m.showModal(); $(".ib", m).onclick = () => m.close()
+  m.addEventListener("click", e => { if (e.target === m || e.target.closest("a")) m.close() }) }
 let cleanup = []
 const onLeave = f => cleanup.push(f)
 function route() {

@@ -153,7 +153,6 @@ PAGES[""] = v => {
       <p class="mhint" id="mhint" hidden>Включите слой «Места», чтобы увидеть названия на карте</p>`)}
     </div>
     <p class="mbord" id="mbord" aria-live="polite"></p>
-    <a class="mfab" href="#/add">${IC.plus}<span>Добавить</span></a>
     <aside class="mdet" id="mdet" aria-labelledby="mdet-h" hidden></aside>
   </div>`
 
@@ -248,6 +247,9 @@ PAGES[""] = v => {
     })
     if (st.on.has("streets")) D.STREETS_NAMED.forEach(s => { L.polyline(s.ll, { color: "#fff", weight: 10, interactive: false }).addTo(lay)
       L.polyline(s.ll, { color: s.c, weight: 5.5, lineCap: "round" }).addTo(lay).bindTooltip(s.t, { sticky: true, className: "mtip-z" }) })
+    if (st.on.has("ugc") && st.era === N) MOCK_POINTS.forEach(p => { if (!p.ugc?.path) return
+      L.polyline(p.ugc.path, { color: "#000", weight: 9, interactive: false, noClip: true }).addTo(lay)
+      L.polyline(p.ugc.path, { color: "#FFE800", weight: 5, noClip: true }).addTo(lay).on("click", e => { L.DomEvent.stop(e); show(p) }) })
     if (st.on.has("routes") && st.era === N) MOCK_ROUTES.filter(r => st.gr.has(r.g)).forEach(r => {
       const [, c, d] = MOCK_GROUPS[r.g - 1], go = e => { e && L.DomEvent.stop(e); show({ id: r.id, k: "routes", route: r, ll: r.ll[0] }) }
       L.polyline(r.ll, { color: "#fff", weight: 9, opacity: 1, interactive: false, noClip: true }).addTo(lay)
@@ -336,8 +338,8 @@ PAGES[""] = v => {
       body = itemBody(it) + `<div class="mnav"><span class="msmall">${p.item + 1} из ${p.show.length}</span><button class="btn ghost sm" data-hi="${p.item - 1}" ${p.item ? "" : "disabled"}>Назад</button><button class="btn ghost sm" data-hi="${p.item + 1}" ${p.item < p.show.length - 1 ? "" : "disabled"}>Дальше</button></div>`
     }
     else if (p.stack) { h = `${p.stack.length} ${plural(p.stack.length, "материал", "материала", "материалов")} в одном месте`; body = `<ul class="mgrid-s">${p.stack.map((x, j) => `<li><button data-st="${j}">${x.ugc?.thumb ? `<img src="${x.ugc.thumb}" alt="" loading="lazy">` : `<span class="mdoc">${glyph(x.k)}</span>`}<span>${esc(x.t || x.snd?.title || x.arch?.title || x.dish?.name || x.who?.name || l.one)}</span></button></li>`).join("")}</ul>` }
-    else if (p.ugc) { const u = p.ugc; h = u.title; tag = { photo: "Фото", video: "Видео", audio: "Аудио" }[u.kind]
-      body = (u.kind === "photo" ? fig(u.url, u.title) : u.kind === "video" ? `<video class="mvid" controls playsinline preload="${u.thumb ? "none" : "metadata"}" ${u.thumb ? `poster="${u.thumb}"` : ""} src="${u.url}"></video>` : `<audio class="mau" controls preload="metadata" src="${u.url}"></audio>`) + tags(UGC.date(u), u.author) + para(u.story) }
+    else if (p.ugc) { const u = p.ugc; h = u.title; tag = { photo: "Фото", video: "Видео", audio: "Аудио", route: "Маршрут" }[u.kind]
+      body = (u.kind === "route" ? "" : u.kind === "photo" ? fig(u.url, u.title) : u.kind === "video" ? `<video class="mvid" controls playsinline preload="${u.thumb ? "none" : "metadata"}" ${u.thumb ? `poster="${u.thumb}"` : ""} src="${u.url}"></video>` : `<audio class="mau" controls preload="metadata" src="${u.url}"></audio>`) + tags(u.path && UGC.kmText(u.path), u.min && u.min + " мин", UGC.date(u), u.author) + para(u.story) }
     else if (p.hub) { tag = MOCK_LY[p.k].one; h = p.t; body = `<ul class="mgrid-s">${p.show.map((it, j) => `<li><button data-hi="${j}">${it.thumb ? `<img src="${it.thumb}" alt="" loading="lazy">` : `<span class="mdoc">${glyph(it.type === "audio" ? "sounds" : "photos")}</span>`}<span>${esc(it.title)}</span></button></li>`).join("")}</ul>` }
     else if (p.k === "places") {
       const pl = p.place, nm = nameAt(pl, st.era)
@@ -445,7 +447,8 @@ PAGES[""] = v => {
   sync()
   // материалы с телефонов приходят с сервера чуть позже карты; ссылка ?open=ug:… открывает нужный
   let want = new URLSearchParams(location.hash.split("?")[1] || "").get("open")
-  const openWant = () => { const p = want && MOCK_POINTS.find(x => x.id === want); if (!p) return; want = null; map && map.setView(p.ll, 17.5, { animate: false }); show(p) }
+  const openWant = () => { const p = want && MOCK_POINTS.find(x => x.id === want); if (!p) return; want = null; map && map.setView(p.ll, 17.5, { animate: false }); show(p)
+    if (map && p.ugc?.path) map.fitBounds(p.ugc.path, { animate: false, maxZoom: 17.5, paddingTopLeft: [40, 60], paddingBottomRight: wide() ? [det.offsetWidth + 40, 40] : [40, det.offsetHeight + 40] }) }
   const fresh = () => { draw(); openWant() }
   addEventListener("ugc", fresh); onLeave(() => removeEventListener("ugc", fresh)); openWant()
 }
@@ -471,15 +474,15 @@ PAGES.tree = v => {
 const ORIG_ARCHIVE = PAGES.archive
 PAGES.archive = v => {
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
-  const T = { photo: "Фото", video: "Видео", audio: "Звук", doc: "Документ", text: "Событие" }
-  const TG = { photo: "photos", video: "photos", audio: "sounds", doc: "surfaces", text: "voices" }
+  const T = { photo: "Фото", video: "Видео", audio: "Звук", doc: "Документ", text: "Событие", ...(UGC.items.some(u => u.kind === "route") ? { route: "Маршрут" } : {}) }
+  const TG = { route: "routes", photo: "photos", video: "photos", audio: "sounds", doc: "surfaces", text: "voices" }
   const archLy = a => a.group === "Поверхности" ? "surfaces" : a.group === "Звуки" ? "sounds"
     : a.source === A_IV || /Подсъёмка|Ивановы|интервью/i.test((a.source || "") + " " + a.title) || a.type === "audio" ? "interviews"
     : a.type === "text" ? "places" : "photos"
   const kmlT = { photos: "photo", surfaces: "photo", lynch: "photo", sounds: "audio" }
   // все материалы сайта в одном списке: выезды и архив, карты групп, общая папка на Диске
   const items = [
-    ...UGC.items.map(u => ({ ly: "ugc", type: u.kind, title: u.title, text: u.story, date: UGC.date(u), source: [DISTRICTS[u.district].name, u.author].filter(Boolean).join(", "), thumb: u.thumb, full: u.kind === "audio" ? null : u.kind === "video" ? u.thumb : u.url, media: u.kind === "photo" ? null : u.url })),
+    ...UGC.items.map(u => ({ ly: "ugc", type: u.kind, title: u.title, text: u.story, date: UGC.date(u), source: [DISTRICTS[u.district].name, u.author].filter(Boolean).join(", "), thumb: u.thumb, ug: u, full: u.kind === "audio" || u.kind === "route" ? null : u.kind === "video" ? u.thumb : u.url, media: u.kind === "photo" || u.kind === "route" ? null : u.url })),
     ...DRIVE_LONG.filter(x => x.yt || x.f).map(x => ({ ...(x.yt ? ytItem(x) : { type: "audio", title: x.t, media: x.f, source: x.id === "school" ? "Музей школы № 77" : "" }), ly: "interviews" })),
     ...ARCH.map(a => ({ type: a.type === "fact" ? "text" : a.type, title: a.title, text: a.text, date: a.date, source: a.source, thumb: a.thumb, full: a.full, media: a.media, about: a.about, ly: archLy(a) })),
     ...DRIVE_ARCHIVE.map(a => ({ ly: "photos", type: "photo", title: a.t, source: "Музей школы № 77", thumb: M(a.img + "_s.webp"), full: M(a.img + ".webp") })),
@@ -523,7 +526,7 @@ PAGES.archive = v => {
     const ch = it.chapters?.length ? `<h3 class="mh3">Темы записи</h3><ol class="mch">${it.chapters.map(c => `<li><button data-at="${c[0]}"><span class="mono">${ts(c[0])}</span><span><b>${esc(c[1])}</b>${c[2] ? `<span class="msmall">${esc(c[2])}</span>` : ""}</span></button></li>`).join("")}</ol>` : ""
     openSheet(`<div class="msheet"><p class="mtag">${T[it.type]}</p><h2>${esc(it.title)}</h2>${pics}${player}${aus}
       ${when(it.date) ? `<p class="mtags"><span>${esc(when(it.date))}</span></p>` : ""}${String(it.text || "").split(/\n+/).filter(Boolean).map(x => `<p>${esc(x)}</p>`).join("")}
-      ${it.type === "doc" && it.source ? `<p class="msrc">${esc(it.source)}</p>` : ""}</div>`, b => {
+      ${it.type === "doc" && it.source ? `<p class="msrc">${esc(it.source)}</p>` : ""}${it.ug ? `<a class="btn ghost sm" href="#/${DISTRICTS[it.ug.district].route}?open=ug:${it.ug.id}">Показать на карте</a>` : ""}</div>`, b => {
       playHls(b)
     })
   }
