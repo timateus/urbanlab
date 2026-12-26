@@ -30,9 +30,9 @@ const IC = {
 const ROUTES = [["", "Карта"], ["tree", "Дерево событий"], ["archive", "Архив"]]
 const PAGES = {}
 document.body.insertAdjacentHTML("afterbegin", `<a class="skip" href="#view">К содержанию</a>
-<header class="nav"><a class="logo" href="#/">${IC.logo}Горный Гигант</a>
-<nav class="menu" id="menu" aria-label="Разделы">${ROUTES.map(([k, t]) => `<a href="#/${k}">${t}</a>`).join("")}<a class="msend" href="#/archive?add=1">Прислать материал</a></nav>
-<a class="btn sm send" href="#/archive?add=1">${IC.plus}<span>Прислать материал</span></a>
+<header class="nav"><a class="logo" href="#/" aria-label="На карту">${IC.logo}</a><div class="dsw" role="group" aria-label="Район"><a href="#/" data-d="gigant">Горный Гигант</a><a href="#/kompot" data-d="kompot">Компот</a></div>
+<nav class="menu" id="menu" aria-label="Разделы">${ROUTES.map(([k, t]) => `<a href="#/${k}">${t}</a>`).join("")}<a class="msend" href="#/add">Прислать материал</a></nav>
+<a class="btn sm send" href="#/add">${IC.plus}<span>Прислать материал</span></a>
 <button class="burger" aria-label="Меню" aria-expanded="false" aria-controls="menu">${IC.menu}</button></header>
 <main id="view" class="page" tabindex="-1"></main><div id="toast" role="status" aria-live="polite"></div>
 <dialog class="sheet" id="sheet" aria-labelledby="sheet-t"><button class="ib x" aria-label="Закрыть">${IC.x}</button><div class="body" id="sheet-b"></div></dialog>`)
@@ -43,16 +43,21 @@ const onLeave = f => cleanup.push(f)
 function route() {
   const k = location.hash.replace(/^#\/?/, "").split("?")[0]
   if (typeof ROUTE_ALIAS !== "undefined" && ROUTE_ALIAS[k]) return location.replace("#/?layers=" + ROUTE_ALIAS[k])
+  if (k === "archive" && /[?&]add=1/.test(location.hash)) return location.replace("#/add")
   if (!(k in PAGES)) return location.replace("#/")
+  if (k === "" || k === "kompot") DIST = k || "gigant"
+  const dn = DISTRICTS[DIST].name, here = "#/" + DISTRICTS[DIST].route
+  $$(".dsw a").forEach(a => a.dataset.d === DIST ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"))
+  $(".logo").href = $("#menu a").href = here
   cleanup.forEach(f => { try { f() } catch (e) {} }); cleanup = []
   SND.stopAll()
-  $$("#menu a").forEach(a => a.getAttribute("href") === "#/" + k ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"))
+  $$("#menu a").forEach(a => new URL(a.href).hash === "#/" + k ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"))
   $("#menu").classList.remove("open"); burger.setAttribute("aria-expanded", "false")
   if ($("#sheet").open) $("#sheet").close()
   const v = $("#view"); v.innerHTML = ""; v.className = "page page-" + (k || "home"); scrollTo(0, 0)
   PAGES[k](v)
-  v.insertAdjacentHTML("beforeend", `<footer class="foot"><span>Горный Гигант · цифровой архив района · полевые материалы 2026</span><span>Улицы на картах: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span></footer>`)
-  document.title = k ? (ROUTES.find(r => r[0] === k) || [])[1] + " · Горный Гигант" : "Горный Гигант · карта района"
+  v.insertAdjacentHTML("beforeend", `<footer class="foot"><span>${dn} · цифровой архив района · полевые материалы 2026</span><span>Улицы на картах: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span></footer>`)
+  document.title = k ? ((ROUTES.find(r => r[0] === k) || [])[1] || { kompot: "Карта", add: "Добавить материал", walk: "Прогулка «Большое/Маленькое»" }[k] || "Архив") + " · " + dn : dn + " · карта района"
   if (k) v.focus({ preventScroll: true })
   observeReveal(v)
 }

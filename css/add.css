@@ -1,0 +1,50 @@
+/* переключатель районов в шапке */
+.dsw{display:flex;border:2px solid var(--ink);flex:none;margin-right:auto}
+.dsw a{display:flex;align-items:center;min-height:44px;padding:0 14px;font-size:17px;font-weight:600;text-decoration:none;white-space:nowrap}
+.dsw a+a{border-left:2px solid var(--ink)}
+.dsw a[aria-current]{background:var(--ink);color:#fff}
+.dsw a:not([aria-current]):hover{background:var(--soft)}
+@media(max-width:1180px){.menu a{padding:0 10px}.nav{gap:14px}}
+@media(max-width:860px){.nav .logo{display:none}.menu a{padding:0 16px}.nav{gap:10px}}
+@media(max-width:480px){.dsw a{padding:0 9px;font-size:15px}.nav{padding:0 12px;gap:8px}}
+
+/* кнопка добавления на карте телефона */
+.mfab{display:none}
+@media(max-width:1023px){
+  .mfab{position:absolute;z-index:1040;bottom:88px;left:14px;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 18px 0 14px;background:var(--mark);border:2px solid #000;font-weight:600;font-size:17px;text-decoration:none}
+  .mfab .icon{width:22px;height:22px}
+  .mm.do .mfab{display:none}
+}
+.msrc a{text-underline-offset:3px}
+
+/* форма добавления */
+.add{max-width:560px;margin:0 auto;padding:24px 16px 40px;display:grid;gap:20px}
+.add>*{min-width:0}
+.add h1{font-size:30px;line-height:1.15;outline:0}
+.add h2{font-size:22px}
+.add [hidden]{display:none}
+.akind{display:grid;grid-template-columns:repeat(3,1fr);border:2px solid #000}
+.akind button{display:grid;justify-items:center;gap:6px;padding:14px 4px 12px;font-weight:600;font-size:17px}
+.akind button+button{border-left:2px solid #000}
+.akind button[aria-pressed=true]{background:var(--mark)}
+.akind .icon{width:28px;height:28px}
+.asrc{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.asrc .btn{padding:0 10px}
+.aprev{display:grid;gap:6px}
+.aprev img,.aprev video{display:block;width:100%;max-height:46dvh;object-fit:contain;background:#F0F0F0}
+.aprev audio{width:100%}
+.arec{display:flex;align-items:center;gap:12px;font:600 26px var(--mono);padding:10px 0}
+.arec i{width:18px;height:18px;border-radius:50%;background:var(--alert);animation:arec 1s ease-in-out infinite alternate}
+@keyframes arec{to{opacity:.3}}
+.aplace{display:grid;gap:10px}
+.aph{display:flex;align-items:center;justify-content:space-between}
+.awhere{font-size:16px}
+.amapbox{position:relative;z-index:0;height:280px;border:2px solid #000;background:#F3F3F1}
+.amapbox .leaflet-tile-pane{filter:grayscale(1) contrast(.9) brightness(1.08)}
+.adist{display:grid!important;grid-template-columns:1fr 1fr}
+.anote{font-size:16px;color:var(--ink-2)}
+.ago{display:grid;gap:10px}
+.btn.wide{width:100%}
+.abarp{height:12px;border:2px solid #000}
+.abarp i{display:block;height:100%;width:0;background:var(--mark);transition:width .2s}
+.adone{padding-top:56px}

@@ -7,7 +7,7 @@ if (window.L) { const z = L.Map.prototype._onZoomTransitionEnd; L.Map.prototype.
 
 function osmMap(box, o = {}) {
   if (!window.L) { box.innerHTML = `<div class="nomap"><p>Карта не загрузилась. Проверьте интернет и обновите страницу.</p></div>`; return null }
-  const m = L.map(box, { renderer: L.svg({ padding: 1.5 }), zoomControl: false, scrollWheelZoom: false, minZoom: 13, maxZoom: 19, maxBounds: L.latLngBounds(AREA).pad(.6), zoomSnap: .5 })
+  const m = L.map(box, { renderer: L.svg({ padding: 1.5 }), zoomControl: false, scrollWheelZoom: false, minZoom: 13, maxZoom: 19, maxBounds: L.latLngBounds(o.area || AREA).pad(.6), zoomSnap: .5 })
   if (o.tiles) L.tileLayer(o.tiles, { maxZoom: 19, subdomains: "abcd", attribution: o.attr }).addTo(m)
   else L.tileLayer(OSM_TILES, { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(m)
   m.attributionControl.setPrefix(false)
@@ -15,7 +15,7 @@ function osmMap(box, o = {}) {
   // колесо мыши включается только после клика по карте, чтобы не мешать листать страницу
   if (o.wheel) m.scrollWheelZoom.enable()
   else { m.on("click focus", () => m.scrollWheelZoom.enable()); m.on("mouseout blur", () => m.scrollWheelZoom.disable()) }
-  m.fitBounds(PLACES.map(LL), { padding: [o.pad ?? 60, o.pad ?? 60] })
+  m.fitBounds(o.area || PLACES.map(LL), { padding: [o.pad ?? 60, o.pad ?? 60] })
   m.safeSize = () => { try { if (box.isConnected && m._mapPane) m.invalidateSize() } catch (e) {} }
   const ro = new ResizeObserver(() => m.safeSize()); ro.observe(box); m.on("unload", () => ro.disconnect())
   // мелкие подписи прячутся на дальнем масштабе, чтобы не налезали друг на друга

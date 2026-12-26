@@ -1,0 +1,10 @@
+{
+  "name": "urbanlab-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "d1_databases": [{ "binding": "DB", "database_name": "urbanlab", "database_id": "31932243-ec31-4bf5-8d80-4ddbd7a496cc" }],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "urbanlab-media" }],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "7701", "simple": { "limit": 40, "period": 60 } }]
+}

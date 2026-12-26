@@ -4,6 +4,7 @@
 
 // у каждого слоя свой знак на карте: места булавкой, голоса облачком реплики, звуки скрипичным ключом и т. д.
 const MOCK_LAYERS = [
+  { k: "ugc", t: "С телефона", one: "С телефона", c: "#FFE800" },
   { k: "places", t: "Места", one: "Место", c: "#000000" },
   { k: "lynch", t: "Ориентиры", one: "Ориентир", c: "#000000" },
   { k: "voices", t: "Голоса", one: "Голос", c: "#FF48B0" },
@@ -15,7 +16,7 @@ const MOCK_LAYERS = [
   { k: "borders", t: "Границы района", one: "Граница", c: "#000000" },
   { k: "routes", t: "Маршруты", one: "Маршрут", c: "#FF6C2F" },
 ]
-const MOCK_LY = Object.fromEntries(MOCK_LAYERS.map(l => [l.k, l]))
+const MOCK_LY = Object.fromEntries([...MOCK_LAYERS, { k: "streets", t: "Фруктовые улицы", one: "Улица", c: "#00A95C" }].map(l => [l.k, l]))
 const MOCK_GROUPS = [[1, "#FF6C2F", null], [2, "#00838A", "10 7"], [3, "#E4202C", "1 8"], [4, "#925F52", "14 5 2 5"]]
 KML_POINTS.forEach(q => { if (/Описание:/.test(q.text || "")) q.text = q.text.replace(/^[\s\S]*Описание:\s*/, "") })
 // видео частями: Safari умеет HLS сам, остальным браузерам подгружаем hls.js
@@ -49,6 +50,8 @@ const BOWL = "M4 15h24c0 6.6-5.4 11.5-12 11.5S4 21.6 4 15Z"
 function glyph(k, c) {
   c = c || MOCK_LY[k]?.c
   const s = inner => `<svg viewBox="0 0 32 32" aria-hidden="true">${inner}</svg>`
+  if (k === "ugc") return s(`<rect x="7" y="2" width="18" height="28" rx="4" fill="#fff" stroke="#fff" stroke-width="5"/><rect x="7" y="2" width="18" height="28" rx="4" fill="${c}" stroke="#000" stroke-width="2.2"/><path d="M16 9.5v11M10.5 15h11" stroke="#000" stroke-width="2.8" stroke-linecap="round"/><path d="M14 26h4" stroke="#000" stroke-width="2" stroke-linecap="round"/>`)
+  if (k === "streets") return s(`<path d="M4 25C12 25 11 8 28 8" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M4 25C12 25 11 8 28 8" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`)
   if (k === "places") return s(`${halo(PIN)}<path d="${PIN}" fill="#000"/><circle cx="16" cy="12.3" r="3.8" fill="#fff"/>`)
   if (k === "interviews") return s(`<circle cx="16" cy="16" r="14.5" fill="#fff"/><circle cx="16" cy="16" r="12.5" fill="${c}" stroke="#000" stroke-width="2"/><rect x="13" y="7.5" width="6" height="10.5" rx="3" fill="#000"/><path d="M10.5 14.5a5.5 5.5 0 0 0 11 0M16 20v3.5M12.5 23.5h7" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"/>`)
   if (k === "voices") return s(`${halo(BUBBLE)}<path d="${BUBBLE}" fill="${c}" stroke="#000" stroke-width="2" stroke-linejoin="round"/><path d="M10 11h12M10 15.5h8" stroke="#000" stroke-width="2"/>`)
@@ -128,8 +131,10 @@ const MOCK_ROUTES = KML_LINES.filter(l => l.type === "route" && day1(l)).map((l,
 const MOCK_AREAS = KML_LINES.filter(l => l.type !== "route").map((l, i) => ({ ...l, id: "ar:" + i, ll: l.ll.map(p => [p[1], p[0]]) }))
 
 PAGES[""] = v => {
+  // данные выбранного района: дальше в функции эти имена относятся к нему
+  const D = DISTRICTS[DIST], { ERAS, AREA, MOCK_LAYERS, MOCK_POINTS, MOCK_BORDERS, MOCK_ROUTES, MOCK_AREAS, PLACE_TEXT, PLACE_HIST } = D, gigant = DIST === "gigant"
   const N = ERAS.length - 1, wide = () => matchMedia("(min-width:1024px)").matches
-  const st = { on: new Set(["places", "interviews", "voices", "sounds"]), gr: new Set([1, 2, 3, 4]), era: N, cur: null }
+  const st = { on: new Set(D.on), gr: new Set([1, 2, 3, 4]), era: N, cur: null }
   // два складных меню: «Слои» и справа от него «Временной промежуток». Открываются независимо. На телефоне они внизу, открыто одно
   const saved = k => localStorage.getItem("gg-mock-" + k)
   const op = { layers: wide() && saved("layers") !== "0", years: wide() && saved("years") === "1" }
@@ -137,33 +142,34 @@ PAGES[""] = v => {
       <h2 class="mch"><button class="mct" id="mct-${k}" aria-expanded="false" aria-controls="mcb-${k}"><span class="mct-i">${icon}</span><span class="mct-t">${title}</span>${val}<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></h2>
       <div class="mcb" id="mcb-${k}">${body}</div></section>`
   const line = (c, d) => `<svg class="mline-s" viewBox="0 0 28 8" aria-hidden="true"><path d="M1 4H27" stroke="#fff" stroke-width="8"/><path d="M1 4H27" stroke="${c}" stroke-width="4" ${d === "1 8" ? `stroke-linecap="round"` : ""} ${d ? `stroke-dasharray="${d.split(" ").map(x => x / 2).join(" ")}"` : ""}/></svg>`
-  v.innerHTML = `<h1 class="sr">Горный Гигант: карта района</h1>
+  v.innerHTML = `<h1 class="sr">${D.name}: карта района</h1>
   <div class="mm">
     <div class="lmap" id="lmap" role="region" aria-label="Карта района"></div>
     <div class="mrail" id="mrail">
     ${card("layers", "Слои", IC.layers, `<span class="mval" id="mcnt"></span>`, `<ul class="mlist">${MOCK_LAYERS.map(l => `<li><button class="mrow" role="switch" aria-checked="false" data-k="${l.k}"><span class="mgl">${glyph(l.k)}</span><span>${l.t}</span><span class="mtg" aria-hidden="true"></span></button>
         ${l.k === "routes" ? `<ul class="mkids" data-for="routes" aria-label="Маршруты групп">${MOCK_GROUPS.map(([n, c, d]) => `<li><button class="mkid" role="checkbox" aria-checked="true" data-g="${n}">${line(c)}<span>${KML_THEME[n] || "Группа " + n}</span><span class="mck" aria-hidden="true">${IC.check}</span></button></li>`).join("")}</ul>` : ""}</li>`).join("")}</ul>
-      <div class="mwalk-w"><button class="mwalk" id="mwalk">${IC.walk}<span>Прогулка по маршрутам</span></button></div>`)}
+      ${gigant ? `<div class="mwalk-w"><button class="mwalk" id="mwalk">${IC.walk}<span>Прогулка по маршрутам</span></button></div>` : ""}`)}
     ${card("years", `<span class="tl">Временной промежуток</span><span class="ts">Время</span>`, '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>', `<span class="mval" id="meraval"></span>`, `<ol class="myr" id="myr">${ERAS.map((e, i) => i).reverse().map(i => `<li><button data-era="${i}" aria-pressed="false"><i aria-hidden="true"></i><span>${i === N ? "Сейчас" : ERAS[i].y}</span></button></li>`).join("")}</ol>
       <p class="mhint" id="mhint" hidden>Включите слой «Места», чтобы увидеть названия на карте</p>`)}
     </div>
     <p class="mbord" id="mbord" aria-live="polite"></p>
+    <a class="mfab" href="#/add">${IC.plus}<span>Добавить</span></a>
     <aside class="mdet" id="mdet" aria-labelledby="mdet-h" hidden></aside>
   </div>`
 
   // колонка «звук + время»: плашка звука над блоком времени, той же ширины
   { const yc = $('.mcard[data-c=years]', v), col = document.createElement("div"), slot = document.createElement("div")
     col.className = "mcol"; slot.className = "msnd-slot"; yc.before(col); col.append(slot, yc)
-    SFX.map(true)
+    if (gigant) { SFX.map(true)
     const dock = () => SFX.dock(wide() ? slot : null); dock()
     const mq = matchMedia("(min-width:1024px)"); mq.addEventListener("change", dock)
-    onLeave(() => { mq.removeEventListener("change", dock); SFX.dock(null); SFX.map(false) }) }
-  const map = osmMap($("#lmap", v), { pad: 40, wheel: true, zoomPos: "bottomright" })
+    onLeave(() => { mq.removeEventListener("change", dock); SFX.dock(null); SFX.map(false) }) } }
+  const map = osmMap($("#lmap", v), { pad: 40, wheel: true, zoomPos: "bottomright", area: gigant ? null : AREA })
   onLeave(() => map && map.remove())
   // границы прошлых лет шире нынешнего района, поэтому карту можно сдвинуть дальше
   map && map.setMaxBounds(L.latLngBounds(AREA).pad(2))
   // карта открывается там, где собраны материалы групп
-  map && map.fitBounds(KML_POINTS.filter(q => q.k !== "lynch").map(q => [q.ll[1], q.ll[0]]), { paddingTopLeft: [wide() ? 340 : 30, 40], paddingBottomRight: [wide() ? 70 : 30, wide() ? 40 : 90] })
+  map && map.fitBounds(D.fit, { animate: false, paddingTopLeft: [wide() ? 340 : 30, 40], paddingBottomRight: [wide() ? 70 : 30, wide() ? 40 : 90] })
   const brd = map ? L.layerGroup().addTo(map) : null
   const lay = map ? L.layerGroup().addTo(map) : null, mk = new Map()
   let brdEra = -1
@@ -240,6 +246,8 @@ PAGES[""] = v => {
       const shape = (z.type === "district" ? L.polygon : L.polyline)(z.ll, o).addTo(lay)
       shape.bindTooltip(z.t, { sticky: true, className: "mtip-z" }); shape.on("click", e => { L.DomEvent.stop(e); show({ id: z.id, zone: z, k: "lynch", ll: e.latlng }) })
     })
+    if (st.on.has("streets")) D.STREETS_NAMED.forEach(s => { L.polyline(s.ll, { color: "#fff", weight: 10, interactive: false }).addTo(lay)
+      L.polyline(s.ll, { color: s.c, weight: 5.5, lineCap: "round" }).addTo(lay).bindTooltip(s.t, { sticky: true, className: "mtip-z" }) })
     if (st.on.has("routes") && st.era === N) MOCK_ROUTES.filter(r => st.gr.has(r.g)).forEach(r => {
       const [, c, d] = MOCK_GROUPS[r.g - 1], go = e => { e && L.DomEvent.stop(e); show({ id: r.id, k: "routes", route: r, ll: r.ll[0] }) }
       L.polyline(r.ll, { color: "#fff", weight: 9, opacity: 1, interactive: false, noClip: true }).addTo(lay)
@@ -263,7 +271,7 @@ PAGES[""] = v => {
   // стопка: приближаем карту, пока знаки не разойдутся; если они в одной точке, открываем первый
   function openStack(p) {
     const lls = p.stack.map(x => x.ll), b = L.latLngBounds(lls)
-    if (map.getZoom() >= 18.5 || b.getNorthEast().distanceTo(b.getSouthWest()) < 8) { show(p.stack[0]); return }
+    if (map.getZoom() >= 18.5 || b.getNorthEast().distanceTo(b.getSouthWest()) < 8) { show(p); return }
     map.flyToBounds(b, { padding: [90, 90], maxZoom: 19, duration: .5 })
   }
   // круговое меню собрания: материалы встают кольцом вокруг точки, к ним тянутся пунктирные линии
@@ -327,6 +335,9 @@ PAGES[""] = v => {
       const it = p.show[p.item]; tag = p.t; h = it.title
       body = itemBody(it) + `<div class="mnav"><span class="msmall">${p.item + 1} из ${p.show.length}</span><button class="btn ghost sm" data-hi="${p.item - 1}" ${p.item ? "" : "disabled"}>Назад</button><button class="btn ghost sm" data-hi="${p.item + 1}" ${p.item < p.show.length - 1 ? "" : "disabled"}>Дальше</button></div>`
     }
+    else if (p.stack) { h = `${p.stack.length} ${plural(p.stack.length, "материал", "материала", "материалов")} в одном месте`; body = `<ul class="mgrid-s">${p.stack.map((x, j) => `<li><button data-st="${j}">${x.ugc?.thumb ? `<img src="${x.ugc.thumb}" alt="" loading="lazy">` : `<span class="mdoc">${glyph(x.k)}</span>`}<span>${esc(x.t || x.snd?.title || x.arch?.title || x.dish?.name || x.who?.name || l.one)}</span></button></li>`).join("")}</ul>` }
+    else if (p.ugc) { const u = p.ugc; h = u.title; tag = { photo: "Фото", video: "Видео", audio: "Аудио" }[u.kind]
+      body = (u.kind === "photo" ? fig(u.url, u.title) : u.kind === "video" ? `<video class="mvid" controls playsinline preload="${u.thumb ? "none" : "metadata"}" ${u.thumb ? `poster="${u.thumb}"` : ""} src="${u.url}"></video>` : `<audio class="mau" controls preload="metadata" src="${u.url}"></audio>`) + tags(UGC.date(u), u.author) + para(u.story) }
     else if (p.hub) { tag = MOCK_LY[p.k].one; h = p.t; body = `<ul class="mgrid-s">${p.show.map((it, j) => `<li><button data-hi="${j}">${it.thumb ? `<img src="${it.thumb}" alt="" loading="lazy">` : `<span class="mdoc">${glyph(it.type === "audio" ? "sounds" : "photos")}</span>`}<span>${esc(it.title)}</span></button></li>`).join("")}</ul>` }
     else if (p.k === "places") {
       const pl = p.place, nm = nameAt(pl, st.era)
@@ -337,6 +348,8 @@ PAGES[""] = v => {
           const rows = ERAS.map((e, i) => [i, nameAt(pl, i), H[i]]).filter(([i, n, x], j, a) => x || (n && (!j || a[j - 1][1] !== n)))
           return `<ol class="mnames">${rows.map(([i, n, x]) => { const xs = !x ? [] : Array.isArray(x[0]) ? x : [x]; xs.forEach(f => used.add(f[1])); return `<li class="${i === st.era ? "on" : ""}${x ? " mh" : ""}"><span class="mono">${i === N ? "сейчас" : ERAS[i].y}</span><span>${n && n !== nameAt(pl, i - 1) ? `<b>${esc(n)}</b>` : ""}${xs.map(f => `<span class="mhx">${esc(f[0])}</span>`).join("")}</span></li>` }).join("")}</ol>` +
             "" })() +
+        (pl.src ? `<p class="msrc">Источники: ${pl.src.map(k => `<a href="${K_SRC[k][1]}" target="_blank" rel="noopener">${K_SRC[k][0]}</a>`).join(", ")}</p>` : "") +
+        `<a class="btn sm" href="#/add?at=${p.ll.join(",")}">${IC.plus}Добавить сюда</a>` +
         (cnt ? `<a class="btn ghost sm" href="#/archive?place=${pl.id}">В архиве: ${cnt} ${plural(cnt, "материал", "материала", "материалов")}</a>` : "")
     }
     else if (p.kml) {
@@ -378,6 +391,7 @@ PAGES[""] = v => {
       e.addEventListener("touchend", t => { if (y0 == null) return; const dy = t.changedTouches[0].clientY - y0; y0 = null
         if (dy > 70) det.classList.contains("full") ? full(false) : close(); else if (dy < -50) full(true) }, { passive: true }) })
     $$("[data-hi]", det).forEach(b => b.onclick = () => show({ ...(p.hub ? p : MOCK_HUBS.find(x => x.id === p.id)), item: +b.dataset.hi }))
+    $$("[data-st]", det).forEach(b => b.onclick = () => show(p.stack[+b.dataset.st]))
     $$("[data-img]", det).forEach(b => b.onclick = () => { $(".mfig img", det).src = b.dataset.img; $$("[data-img]", det).forEach(x => x.setAttribute("aria-pressed", x === b)) })
     $$("[data-clip]", det).forEach(b => b.onclick = () => { clip?.pause(); if (b.getAttribute("aria-pressed") === "true") { b.setAttribute("aria-pressed", "false"); return }
       $$("[data-clip]", det).forEach(x => x.setAttribute("aria-pressed", "false")); clip = new Audio(b.dataset.clip); SFX.track(clip); clip.play(); b.setAttribute("aria-pressed", "true"); clip.onpause = () => b.setAttribute("aria-pressed", "false") })
@@ -421,7 +435,7 @@ PAGES[""] = v => {
       <div class="mwpick">${MOCK_GROUPS.map(([n, c, d]) => `<button class="mwg" data-w="${n}">${line(c)}<span>${KML_THEME[n] || "Группа " + n}</span><span class="msmall">${WALK[n] ? WALK[n].stops.length + " " + plural(WALK[n].stops.length, "материал", "материала", "материалов") : ""}</span></button>`).join("")}</div>`,
     b => $$("[data-w]", b).forEach(x => x.onclick = () => walkStub(+x.dataset.w)))
   const walkStub = g => { sheet.close(); location.hash = "#/walk?g=" + g }
-  $("#mwalk", v).onclick = walkPick
+  if (gigant) $("#mwalk", v).onclick = walkPick
   // годы: сверху сейчас, вниз в прошлое. Стрелки вверх и вниз тоже листают
   const setEra = i => { st.era = Math.max(0, Math.min(N, i)); sync(); const p = MOCK_POINTS.find(x => x.id === st.cur); if (p?.k === "places") show(p) }
   $$("[data-era]", v).forEach(b => b.onclick = () => setEra(+b.dataset.era))
@@ -429,6 +443,11 @@ PAGES[""] = v => {
   const key = e => { if (e.key !== "Escape") return; if ($("#sheet")?.open) return; if (!det.hidden) close(); else if (radial) { radial = null; draw() } else if (!wide() && (op.layers || op.years)) { op.layers = op.years = false; sync() } }
   addEventListener("keydown", key); onLeave(() => removeEventListener("keydown", key))
   sync()
+  // материалы с телефонов приходят с сервера чуть позже карты; ссылка ?open=ug:… открывает нужный
+  let want = new URLSearchParams(location.hash.split("?")[1] || "").get("open")
+  const openWant = () => { const p = want && MOCK_POINTS.find(x => x.id === want); if (!p) return; want = null; map && map.setView(p.ll, 17.5, { animate: false }); show(p) }
+  const fresh = () => { draw(); openWant() }
+  addEventListener("ugc", fresh); onLeave(() => removeEventListener("ugc", fresh)); openWant()
 }
 
 // дерево: три уровня и шкала лет, на линиях стоят заглушки событий
@@ -438,7 +457,7 @@ PAGES.tree = v => {
   const ev = { me: [1958, 1976, 1994, 2008, 2021], here: [1936, 1962, 1981, 1998, 2015], world: [1941, 1957, 1991, 2005, 2020] }
   const x = y => ((y - Y0) / (Y1 - Y0) * 100).toFixed(2)
   v.innerHTML = `<div class="wrap mpage">
-    <header class="mhead"><h1>Дерево событий</h1><a class="btn" href="#/archive?add=1">${IC.plus}Добавить событие</a></header>
+    <header class="mhead"><h1>Дерево событий</h1><a class="btn" href="#/add">${IC.plus}Добавить событие</a></header>
     <div class="mtree">
       ${lv.map(([k, t, s]) => `<div class="mlv"><span class="mlvt"><i style="--c:${LEVELS[k].c}"></i><span>${t}<em>${s}</em></span></span>
         <span class="mline">${ev[k].map(y => `<span class="mev" style="left:${x(y)}%;--c:${LEVELS[k].c}" title="Событие, ${y}"><b>${y}</b></span>`).join("")}</span></div>`).join("")}
@@ -460,6 +479,7 @@ PAGES.archive = v => {
   const kmlT = { photos: "photo", surfaces: "photo", lynch: "photo", sounds: "audio" }
   // все материалы сайта в одном списке: выезды и архив, карты групп, общая папка на Диске
   const items = [
+    ...UGC.items.map(u => ({ ly: "ugc", type: u.kind, title: u.title, text: u.story, date: UGC.date(u), source: [DISTRICTS[u.district].name, u.author].filter(Boolean).join(", "), thumb: u.thumb, full: u.kind === "audio" ? null : u.kind === "video" ? u.thumb : u.url, media: u.kind === "photo" ? null : u.url })),
     ...DRIVE_LONG.filter(x => x.yt || x.f).map(x => ({ ...(x.yt ? ytItem(x) : { type: "audio", title: x.t, media: x.f, source: x.id === "school" ? "Музей школы № 77" : "" }), ly: "interviews" })),
     ...ARCH.map(a => ({ type: a.type === "fact" ? "text" : a.type, title: a.title, text: a.text, date: a.date, source: a.source, thumb: a.thumb, full: a.full, media: a.media, about: a.about, ly: archLy(a) })),
     ...DRIVE_ARCHIVE.map(a => ({ ly: "photos", type: "photo", title: a.t, source: "Музей школы № 77", thumb: M(a.img + "_s.webp"), full: M(a.img + ".webp") })),
@@ -479,7 +499,7 @@ PAGES.archive = v => {
     <p class="mfound" id="mfound" aria-live="polite"></p>
     <ul class="mgrid" id="mgrid"></ul>
     <div class="mmore-w"><button class="btn ghost" id="mmore" hidden>Показать ещё</button></div>
-  </div><div id="mform" hidden></div>`
+  </div>`
   const prm = new URLSearchParams(location.hash.split("?")[1] || ""), q0 = prm.get("q"); if (q0) $("#mq", v).value = q0
   let place = PLACES.find(x => x.id === prm.get("place")) || null
   const list = () => { const q = $("#mq", v).value.trim().toLowerCase()
@@ -513,8 +533,7 @@ PAGES.archive = v => {
   $$(".mly", v).forEach(b => b.onclick = () => { const k = b.dataset.ly; lys.has(k) ? lys.delete(k) : lys.add(k); b.setAttribute("aria-pressed", lys.has(k)); $("#mfn", v).textContent = lys.size || ""; shown = PAGE; draw() })
   $("#mmore", v).onclick = () => { shown += PAGE; draw() }
   draw()
-  // форма «Прислать материал» настоящая: её строит прежняя страница архива в скрытом блоке
-  const form = () => ORIG_ARCHIVE($("#mform", v))
-  $("#madd", v).onclick = () => { history.replaceState(null, "", "#/archive?add=1"); form() }
-  if (new URLSearchParams(location.hash.split("?")[1] || "").get("add") === "1") form()
+  $("#madd", v).onclick = () => { location.hash = "#/add" }
+  const fresh = () => { if (!$("#mq", v).value && !$("#sheet").open) route() }
+  addEventListener("ugc", fresh); onLeave(() => removeEventListener("ugc", fresh))
 }
